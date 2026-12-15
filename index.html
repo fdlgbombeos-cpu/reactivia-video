@@ -1,1 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReactivIA Video</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#fff;font-family:Arial,sans-serif}
+header{padding:20px 6%;background:#172438;border-bottom:1px solid #29394e}
+.logo{font-size:25px;font-weight:bold;color:#40d6bd}
+.logo span{color:white}
+main{max-width:1100px;margin:35px auto;padding:15px}
+h1{font-size:30px;margin-bottom:8px}
+.sub{color:#aab8ca;margin-bottom:30px}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:25px}
+.panel{background:#1b2a40;border:1px solid #30415a;border-radius:15px;padding:22px}
+label{display:block;margin:18px 0 8px;font-size:14px;color:#c5d2e1}
+input,textarea,select{width:100%;padding:13px;border-radius:8px;border:1px solid #40516b;background:#101827;color:white;font-size:15px}
+textarea{height:90px;resize:vertical}
+button{border:0;padding:13px 18px;border-radius:8px;background:#25bda5;color:#071b20;font-weight:bold;cursor:pointer;margin-top:18px}
+button:hover{background:#55ddc5}
+button:disabled{opacity:.5;cursor:wait}
+#preview{width:100%;max-width:300px;aspect-ratio:9/16;background:#080e19;border-radius:12px;display:block;margin:auto}
+.preview-wrap{text-align:center}
+.hint{font-size:12px;color:#9eafc3;line-height:1.6}
+#status{color:#55ddc5;margin-top:15px;min-height:20px}
+footer{text-align:center;color:#8192a8;padding:30px;font-size:12px}
+@media(max-width:750px){.layout{grid-template-columns:1fr}main{margin:15px auto}h1{font-size:25px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">ReactivIA <span>Video</span></div>
+</header>
+<main>
+ <h1>Tu estudio de vídeo con IA</h1>
+ <p class="sub">Crea contenido para Instagram y tus redes sociales.</p>
+
+ <div class="layout">
+  <section class="panel">
+   <h2>Crear mi Reel</h2>
+
+   <label>1. Sube una fotografía</label>
+   <input type="file" id="photo" accept="image/*">
+
+   <label>2. Título del vídeo</label>
+   <input id="title" value="Cuida tu salud, recupera tu bienestar">
+
+   <label>3. Texto secundario</label>
+   <textarea id="subtitle">En nuestra clínica de fisioterapia te ayudamos a recuperar tu movilidad. ¡Reserva tu cita!</textarea>
+
+   <label>4. Duración del vídeo</label>
+   <select id="duration">
+    <option value="10">10 segundos</option>
+    <option value="15" selected>15 segundos</option>
+    <option value="20">20 segundos</option>
+   </select>
+
+   <button id="update">Actualizar vista previa</button>
+   <button id="export">Crear y descargar Reel</button>
+   <p class="hint">Formato vertical 9:16. El vídeo se genera en tu propio navegador.</p>
+   <div id="status"></div>
+  </section>
+
+  <section class="panel preview-wrap">
+   <h2>Vista previa</h2>
+   <canvas id="preview" width="360" height="640"></canvas>
+   <p class="hint">Así se verá tu publicación en Instagram.</p>
+  </section>
+ </div>
+</main>
+<footer>ReactivIA Video · Tu creatividad, potenciada por IA.</footer>
+
+<script>
+const canvas=document.getElementById("preview");
+const ctx=canvas.getContext("2d");
+const photo=document.getElementById("photo");
+const title=document.getElementById("title");
+const subtitle=document.getElementById("subtitle");
+let picture=null;
+
+function draw(){
+ const w=canvas.width,h=canvas.height;
+ ctx.fillStyle="#13263c";
+ ctx.fillRect(0,0,w,h);
+
+ if(picture){
+  const scale=Math.max(w/picture.width,h/picture.height);
+  const iw=picture.width*scale;
+  const ih=picture.height*scale;
+  ctx.drawImage(picture,(w-iw)/2,(h-ih)/2,iw,ih);
+  ctx.fillStyle="rgba(5,15,28,.62)";
+  ctx.fillRect(0,0,w,h);
+ }else{
+  ctx.fillStyle="#24445b";
+  ctx.fillRect(0,0,w,h);
+  ctx.fillStyle="#40d6bd";
+  ctx.font="bold 30px Arial";
+  ctx.textAlign="center";
+  ctx.fillText("TU IMAGEN AQUÍ",w/2,280);
+ }
+ ctx.textAlign="center";
+ ctx.fillStyle="#40d6bd";
+ ctx.font="bold 19px Arial";
+ ctx.fillText("REACTIVIA",w/2,75);
+
+ ctx.fillStyle="white";
+ ctx.font="bold 29px Arial";
+ wrap(title.value,w/2,255,310,38);
+
+ ctx.font="19px Arial";
+ ctx.fillStyle="#ffffff";
+ wrap(subtitle.value,w/2,390,300,28);
+
+ ctx.fillStyle="#40d6bd";
+ ctx.fillRect(105,545,150,4);
+ ctx.font="bold 15px Arial";
+ ctx.fillStyle="white";
+ ctx.fillText("RESERVA TU CITA",w/2,585);
+}
+
+function wrap(text,x,y,max,line){
+ const words=text.split(" ");
+ let row="";
+ for(let n=0;n<words.length;n++){
+  let test=row+words[n]+" ";
+  if(ctx.measureText(test).width>max && n>0){
+   ctx.fillText(row.trim(),x,y);
+   row=words[n]+" ";
+   y+=line;
+  }else row=test;
+ }
+ ctx.fillText(row.trim(),x,y);
+}
+
+photo.addEventListener("change",()=>{
+ const file=photo.files[0];
+ if(!file)return;
+ const reader=new FileReader();
+ reader.onload=e=>{
+  const img=new Image();
+  img.onload=()=>{picture=img;draw()};
+  img.src=e.target.result;
+ };
+ reader.readAsDataURL(file);
+});
+
+document.getElementById("update").onclick=draw;
+
+document.getElementById("export").onclick=async()=>{
+ const button=document.getElementById("export");
+ const status=document.getElementById("status");
+ if(!window.MediaRecorder || !canvas.captureStream){
+  status.textContent="Tu navegador no admite la exportación de vídeo.";
+  return;
+ }
+ button.disabled=true;
+ status.textContent="Generando tu Reel...";
+ draw();
+
+ try{
+  const stream=canvas.captureStream(30);
+  const types=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"];
+  const mime=types.find(t=>MediaRecorder.isTypeSupported(t));
+  if(!mime)throw new Error("Formato de vídeo no compatible");
+
+  const recorder=new MediaRecorder(stream,{mimeType:mime});
+  const chunks=[];
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  recorder.onstop=()=>{
+   const blob=new Blob(chunks,{type:mime});
+   const url=URL.createObjectURL(blob);
+   const a=document.createElement("a");
+   a.href=url;
+   a.download="reactivia-reel.webm";
+   a.click();
+   setTimeout(()=>URL.revokeObjectURL(url),5000);
+   stream.getTracks().forEach(t=>t.stop());
+   status.textContent="¡Reel creado! Ya puedes guardarlo.";
+   button.disabled=false;
+  };
+  recorder.start();
+  const seconds=Number(document.getElementById("duration").value);
+  setTimeout(()=>recorder.stop(),seconds*1000);
+ }catch(e){
+  status.textContent="Error al crear el vídeo: "+e.message;
+  button.disabled=false;
+ }
+};
+
+draw();
+</script>
+</body>
+</html>
 
